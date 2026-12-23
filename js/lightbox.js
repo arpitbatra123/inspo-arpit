@@ -290,6 +290,7 @@ class MinimalLightbox {
       
       // Image failed to load
       this.hideLoading();
+      this.image.removeAttribute('src');
       this.image.alt = 'Failed to load image';
       this.image.classList.add('loaded');
     };

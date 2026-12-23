@@ -35,10 +35,12 @@
   }
   
   &__image {
-    // As large as fits in 90% of the screen. --ratio is set in lightbox.js
-    width: min(90%, 90vh * var(--ratio, 1));
+    // As large as fits in 90% of the screen, less the container's padding on
+    // short screens. --ratio is set in lightbox.js
+    width: min(90%, min(90dvh, 100dvh - 40px) * var(--ratio, 1));
     min-width: 0;
     height: auto;
+    object-fit: contain;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     transform: scale(0.8);
     transition: transform 0.3s ease;
