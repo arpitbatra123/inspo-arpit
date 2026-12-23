@@ -32,7 +32,7 @@ class MinimalLightbox {
   createLightboxHTML() {
     // Create lightbox HTML structure
     const lightboxHTML = `
-      <div class="lightbox" id="lightbox">
+      <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
         <div class="lightbox__container">
           <button class="lightbox__close" aria-label="Close lightbox"></button>
           <div class="lightbox__loading"></div>
@@ -66,7 +66,7 @@ class MinimalLightbox {
     
     // Background click to close
     this.lightbox.addEventListener('click', (e) => {
-      if (e.target === this.lightbox) {
+      if (e.target === this.lightbox || e.target.classList.contains('lightbox__container')) {
         this.close();
       }
     });
@@ -98,6 +98,9 @@ class MinimalLightbox {
         case 'ArrowRight':
           this.next();
           break;
+        case 'Tab':
+          this.trapFocus(e);
+          break;
       }
     });
     
@@ -106,6 +109,16 @@ class MinimalLightbox {
     
     // Touch/swipe support
     this.addTouchSupport();
+  }
+  
+  // Keep Tab within the lightbox buttons while it's open
+  trapFocus(e) {
+    const buttons = [...this.lightbox.querySelectorAll('button:not(:disabled)')];
+    const index = buttons.indexOf(document.activeElement);
+    const step = e.shiftKey ? -1 : 1;
+    e.preventDefault();
+    const target = index === -1 ? 0 : (index + step + buttons.length) % buttons.length;
+    buttons[target].focus();
   }
   
   addTouchSupport() {
@@ -175,6 +188,7 @@ class MinimalLightbox {
   open(index = 0) {
     if (index < 0 || index >= this.gallery.length) return;
     
+    const wasOpen = this.isOpen;
     this.currentIndex = index;
     this.isOpen = true;
     
@@ -200,11 +214,21 @@ class MinimalLightbox {
     this.lightbox.classList.add('active');
     document.body.style.overflow = 'hidden';
     
-    // Update URL without triggering hashchange
+    if (!wasOpen) {
+      this.opener = item.element;
+      this.closeBtn.focus();
+    }
+    
+    // Update URL without triggering hashchange. Only opening adds a history
+    // entry, so Back closes the lightbox however many images were viewed.
     const filename = item.src.split('/').pop().split('.')[0];
     const newHash = `${this.options.hashPrefix}${filename}`;
     if (window.location.hash !== `#${newHash}`) {
-      history.pushState(null, null, `#${newHash}`);
+      if (wasOpen) {
+        history.replaceState(history.state, '', `#${newHash}`);
+      } else {
+        history.pushState({ lightbox: true }, '', `#${newHash}`);
+      }
     }
     
     // Load image with loading state
@@ -220,9 +244,16 @@ class MinimalLightbox {
     this.image.classList.remove('loaded');
     this.image.src = '';
     
-    // Clear hash
-    if (window.location.hash) {
-      history.pushState(null, null, window.location.pathname);
+    this.opener.focus({ preventScroll: true });
+    
+    // Clear hash: undo the entry added on open, or if the page was opened
+    // on a direct link, there's nothing to go back to
+    if (window.location.hash.startsWith(`#${this.options.hashPrefix}`)) {
+      if (history.state && history.state.lightbox) {
+        history.back();
+      } else {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
     }
   }
   
@@ -238,9 +269,14 @@ class MinimalLightbox {
   loadImage(item) {
     // Create new image to preload
     const img = new Image();
+    // The user may have moved on or closed the lightbox before this loads
+    const isCurrent = () => this.isOpen && this.gallery[this.currentIndex] === item;
     
     img.onload = () => {
+      if (!isCurrent()) return;
+      
       // Image loaded successfully
+      this.image.style.setProperty('--ratio', img.naturalWidth / img.naturalHeight);
       this.image.src = item.src;
       this.image.alt = item.alt;
       
@@ -250,8 +286,11 @@ class MinimalLightbox {
     };
     
     img.onerror = () => {
+      if (!isCurrent()) return;
+      
       // Image failed to load
       this.hideLoading();
+      this.image.removeAttribute('src');
       this.image.alt = 'Failed to load image';
       this.image.classList.add('loaded');
     };
