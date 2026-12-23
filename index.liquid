@@ -36,7 +36,13 @@
               <picture>
                 <source srcset="./inspo/webp/{{ image }}.webp" type="image/webp" />
                 <source srcset="./inspo/{{ image }}.png" type="image/png" />
-                <img src="./inspo/{{ image }}.png" loading="lazy" alt="" />
+                <img
+                  src="./inspo/{{ image }}.png"
+                  width="{{ imageData.width }}"
+                  height="{{ imageData.height }}"
+                  loading="lazy"
+                  alt="Inspiration {{ image }}"
+                />
               </picture>
             </a>
           </figure>
