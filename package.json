@@ -3,17 +3,17 @@
   "version": "1.0.0",
   "description": "",
   "dependencies": {
-    "@11ty/eleventy": "^2.0.1",
-    "@11ty/eleventy-plugin-rss": "^2.0.2",
+    "@11ty/eleventy": "^3.2.0",
     "chokidar-cli": "^3.0.0",
-    "colorthief": "^2.4.0",
-    "concurrently": "^9.0.1",
-    "cwebp": "^3.1.0",
-    "sass": "^1.79.4"
+    "colorthief": "^3.5.0",
+    "concurrently": "^10.1.0",
+    "cwebp": "^3.2.0",
+    "sass": "^1.109.0",
+    "sharp": "^0.35.6"
   },
   "scripts": {
-    "build": "node backgrounds.js && eleventy && npm run sass && npm run copy:js",
-    "serve": "npm run clean && node backgrounds.js && concurrently 'eleventy --serve' 'npm run sass:watch' 'npm run copy:js:watch'",
+    "build": "node backgrounds.js && node dates.js && eleventy && npm run sass && npm run copy:js",
+    "serve": "npm run clean && node backgrounds.js && node dates.js && concurrently 'eleventy --serve' 'npm run sass:watch' 'npm run copy:js:watch'",
     "sass": "sass styles:_site/styles --no-source-map --style=compressed --update",
     "sass:watch": "npm run sass && npm run sass -- --watch",
     "clean": "rm -rf _site",

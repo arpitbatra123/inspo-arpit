@@ -7,15 +7,6 @@ const IMAGE_EXTENSIONS = ['png'];
 const ColorThief = require('colorthief');
 const colorsArr = {};
 
-const rgbToHex = (r, g, b) =>
-  '#' +
-  [r, g, b]
-    .map((x) => {
-      const hex = x.toString(16);
-      return hex.length === 1 ? '0' + hex : hex;
-    })
-    .join('');
-
 async function getDominantColor() {
   try {
     let files = await fs.promises.readdir(path.resolve('inspo'));
@@ -27,9 +18,11 @@ async function getDominantColor() {
     for (const file of files) {
       const img = path.resolve(`inspo/${file}`);
       try {
-        const colors = await ColorThief.getColor(img);
-        colorsArr[file] = colors ? rgbToHex(...colors) : 'thistle';
+        // colorthief 3 defaults to oklch, which picks very different colours
+        const color = await ColorThief.getColor(img, { colorSpace: 'rgb' });
+        colorsArr[file] = color ? color.hex() : 'thistle';
       } catch (e) {
+        console.warn(`[backgrounds] ${file}: using fallback colour (${e.message})`);
         colorsArr[file] = 'thistle';
       }
     }
